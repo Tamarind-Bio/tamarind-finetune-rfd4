@@ -1,0 +1,200 @@
+{
+  "displayName": "RFD4-Proteina Finetuning (open source)",
+  "description": "Finetune a LoRA adapter on RFD4-Proteina with your own protein-ligand or protein-protein structures (a zip of PDB/CIF files), watch the training loss live, and generate designs with the adapter (de-novo chains or an annotated CIF). Open-source port of the built-in RFD4-Proteina Finetuning tool; other design tasks stay on the built-in RFD4-Proteina tool.",
+  "gpuType": "L40S",
+  "memory": "64Gi",
+  "cpu": 8,
+  "homeDiskGi": 50,
+  "tags": [
+    "finetuning",
+    "rfd4-proteina",
+    "protein-design",
+    "lora"
+  ],
+  "paperUrl": "https://github.com/RosettaCommons/RFD4-Proteina",
+  "inputs": [
+    {
+      "name": "trainingDataFile",
+      "type": "file",
+      "extension": [
+        "zip"
+      ],
+      "required": true,
+      "displayName": "Training Structures (zip of PDB or CIF files)",
+      "descr": "One zip of the structures to train on: .pdb, .cif or .mmcif files, one structure per file, in any folders. Use protein-ligand complexes for Ligand pockets, or protein-protein complexes (a binder and its target as separate chains) for Protein binders, and pick the matching Design Tasks option. Choose 10 to a few hundred structures that share the kind of interface you want designs to follow; the adapter is trained on exactly this set, up to 5,000 files. Protein, DNA, RNA and ligand chains are used, each structure is cropped to 256 tokens, and a file that cannot be read is skipped and listed in the job log."
+    }
+  ],
+  "finetune": {
+    "entrypoint": "train.py:run",
+    "timeoutHours": 24,
+    "artifact": "model",
+    "hyperparameters": {
+      "numSteps": {
+        "type": "int",
+        "default": 500,
+        "min": 10,
+        "max": 2000,
+        "displayName": "Training Steps",
+        "description": "Optimizer steps, up to 2,000, with one structure per step. A few hundred steps adapts the model to a small set of structures; more steps on few structures overfits them."
+      },
+      "learningRate": {
+        "type": "float",
+        "default": 5e-05,
+        "min": 1e-06,
+        "max": 0.001,
+        "displayName": "Learning Rate",
+        "description": "Learning rate of the LoRA adapter (the released recipe uses 0.00005)."
+      },
+      "loraRank": {
+        "type": "string",
+        "default": "8",
+        "options": [
+          "4",
+          "8",
+          "16",
+          "32"
+        ],
+        "displayName": "LoRA Rank",
+        "description": "Size of the adapter. Higher ranks can fit more of your data and overfit small sets faster; the released recipe uses 32."
+      },
+      "designTaskPreset": {
+        "type": "string",
+        "default": "ligand-pocket",
+        "options": [
+          "ligand-pocket",
+          "protein-binder"
+        ],
+        "displayName": "Design Tasks",
+        "description": "Training task mix. ligand-pocket: protein-ligand complexes (designing around small-molecule ligands and pockets). protein-binder: protein-protein complexes, a binder and its target as separate chains (hotspots and motif scaffolding)."
+      }
+    },
+    "objective": {
+      "metric": "train/loss_epoch",
+      "mode": "min"
+    },
+    "plots": [
+      {
+        "type": "curve",
+        "metric": "train/loss_epoch"
+      },
+      {
+        "type": "curve",
+        "metric": "train/loss"
+      },
+      {
+        "type": "distribution",
+        "metric": "train/loss_epoch"
+      },
+      {
+        "type": "scatter",
+        "metric": "train/loss_epoch",
+        "x": "learningRate"
+      },
+      {
+        "type": "scatter",
+        "metric": "train/loss_epoch",
+        "x": "numSteps"
+      }
+    ],
+    "predictor": {
+      "class": "predictor.py:Rfd4AdapterPredictor",
+      "gpuType": "L40S",
+      "memory": "64Gi",
+      "inputs": [
+        {
+          "name": "designTask",
+          "type": "dropdown",
+          "options": [
+            "unconditional",
+            "annotated-cif"
+          ],
+          "default": "unconditional",
+          "required": true,
+          "displayName": "Design Task",
+          "descr": "unconditional: a de-novo chain of the length range below. annotated-cif: the annotated CIF below, run as supplied with no conditions added. Every other RFD4-Proteina task stays on the built-in tool."
+        },
+        {
+          "name": "numDesigns",
+          "type": "number",
+          "default": 8,
+          "lowerBound": 1,
+          "upperBound": 100,
+          "required": true,
+          "displayName": "Number of Designs",
+          "descr": "Designs to generate in this run (1 to 100)."
+        },
+        {
+          "name": "minLength",
+          "type": "number",
+          "default": 100,
+          "lowerBound": 20,
+          "upperBound": 1024,
+          "required": false,
+          "displayName": "Minimum Length",
+          "descr": "Unconditional only: shortest chain to generate, in residues."
+        },
+        {
+          "name": "maxLength",
+          "type": "number",
+          "default": 100,
+          "lowerBound": 20,
+          "upperBound": 1024,
+          "required": false,
+          "displayName": "Maximum Length",
+          "descr": "Unconditional only: longest chain to generate, in residues."
+        },
+        {
+          "name": "annotatedCif",
+          "type": "file",
+          "extension": [
+            "cif",
+            "mmcif"
+          ],
+          "required": false,
+          "displayName": "Annotated CIF",
+          "descr": "annotated-cif only: an annotated CIF carrying the conditions, passed to the model untouched."
+        }
+      ],
+      "producedOutputs": [
+        {
+          "type": "csv",
+          "name": "predictions",
+          "path": "predictions.csv",
+          "primary": true,
+          "columns": [
+            {
+              "name": "design_id",
+              "type": "string"
+            },
+            {
+              "name": "task",
+              "type": "string"
+            },
+            {
+              "name": "output_pdb",
+              "type": "string"
+            },
+            {
+              "name": "output_cif",
+              "type": "string"
+            },
+            {
+              "name": "sequence",
+              "type": "string"
+            },
+            {
+              "name": "length",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "type": "pdb",
+          "name": "designs",
+          "path": "designs/rfd4_design_*.pdb",
+          "required": false
+        }
+      ]
+    }
+  }
+}
