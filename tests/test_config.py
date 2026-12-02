@@ -1,6 +1,7 @@
 """config.json is the only declaration of this tool (no @tm decorators, see README): keep it consistent with the code and with the
 limits the platform enforces (tamarind-website custom_tool_finetune.py at the contract pin)."""
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -32,10 +33,16 @@ def test_hyperparameters_match_the_built_in_form_and_the_code_defaults():
     assert not RESERVED & set(hp) and len(hp) <= 50
 
 
-def test_objective_and_plots():
-    import tm_hooks
+def hooks_objective():
+    """tm_hooks.OBJECTIVE, read from the source: importing tm_hooks needs lightning, which CI does not install."""
+    for node in ast.parse((ROOT / "tm_hooks.py").read_text()).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "OBJECTIVE":
+            return ast.literal_eval(node.value)
+    raise AssertionError("tm_hooks.OBJECTIVE not found")
 
-    assert (FINETUNE["objective"]["metric"], FINETUNE["objective"]["mode"]) == tm_hooks.OBJECTIVE
+
+def test_objective_and_plots():
+    assert (FINETUNE["objective"]["metric"], FINETUNE["objective"]["mode"]) == hooks_objective()
     assert len(FINETUNE["plots"]) <= 12
     for plot in FINETUNE["plots"]:
         assert NAME_OK.match(plot["metric"])
