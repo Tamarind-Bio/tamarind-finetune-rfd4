@@ -52,6 +52,7 @@ opt = dict(a.split("=", 1) for a in sys.argv[1:] if "=" in a)
 assert opt["hf_ckpt_path"] == "{bundle}" and opt["nn.attention_type"] == "torch" and opt["compile_lengths"] == "null"
 assert Path(opt["adapter_path"], "adapter_model.safetensors").is_file() and opt["prevalidate_inputs"] == "true"
 assert Path(opt["inputs"]).is_file() and opt["batch_size"] == "1" and opt["metrics_tags"] == "[design]"
+Path(opt["out_dir"] + ".inputs_seen").write_text(opt["inputs"])
 out = Path(opt["out_dir"]) / "inference_samples"
 out.mkdir(parents=True)
 for i in range(int(opt["num_replicates"])):
@@ -90,7 +91,7 @@ def trained(tmp_path, monkeypatch, structures_zip):
     monkeypatch.delenv("TAMARIND_HYPERPARAMETERS", raising=False)
     monkeypatch.setenv("TAMARIND_INPUTS_FILE", str(tmp_path / "none.json"))
     monkeypatch.setenv("RFD4_WORK_DIR", str(tmp_path / "work"))
-    monkeypatch.setenv("trainingDataFile", str(structures_zip))
+    monkeypatch.setenv("trainingDataFile", json.dumps([str(structures_zip)]))  # a one-element array: the list shape must be unwrapped
     monkeypatch.setenv("numSteps", "100")
     monkeypatch.setenv("loraRank", "16")
     monkeypatch.setenv("designTaskPreset", "protein-binder")
@@ -162,6 +163,17 @@ def test_predictor_generates_with_the_registered_adapter(trained, tmp_path, monk
     designs = tmp_path / "predict-run" / "designs"
     assert sorted(p.name for p in designs.glob("*.pdb")) == [f"rfd4_design_{i:03d}.pdb" for i in (1, 2, 3)]
     assert (designs / "rfd4_design_001.cif").is_file()
+
+    # annotated-cif: the input file arrives as a one-element array (the list shape) and must reach rfd4-generate as its path
+    monkeypatch.setenv("TAMARIND_RUN_DIR", str(tmp_path / "predict-run-2"))
+    monkeypatch.setenv("RFD4_WORK_DIR", str(tmp_path / "predict-work-2"))
+    annotated = tmp_path / "annotated.cif"
+    annotated.write_text(design.read_text())
+    out2 = tmp_path / "predictions-2.csv"
+    sdk_predict.run(predictor.Rfd4AdapterPredictor, weights_dir=chosen, out=out2, inputs={
+        "designTask": "annotated-cif", "numDesigns": 2, "annotatedCif": json.dumps([str(annotated)])})
+    assert (tmp_path / "predict-work-2" / "run.inputs_seen").read_text() == str(annotated)
+    assert list(pd.read_csv(out2)["task"]) == ["annotated-cif", "annotated-cif"]
 
     done = subprocess.run(
         [sys.executable, "dev/check_conformance.py", str(tmp_path / "run"), "--objective", "train/loss_epoch:min",

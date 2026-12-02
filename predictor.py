@@ -17,7 +17,7 @@ from pathlib import Path
 import tamarind as tm
 
 import rfd4_predict as rp
-from platform_io import input_value, inputs_json
+from platform_io import input_value, inputs_json, single_path
 from rfd4_common import RFD4_ROOT, Rfd4InputError
 
 
@@ -36,7 +36,7 @@ class Rfd4AdapterPredictor:
         work = Path(os.environ.get("RFD4_WORK_DIR") or tempfile.mkdtemp(prefix="rfd4-predict-"))
         work.mkdir(parents=True, exist_ok=True)
         inputs_path, tags = rp.prepare_input(
-            task, str(work), annotated_cif=input_value("annotatedCif", inputs),
+            task, str(work), annotated_cif=single_path(input_value("annotatedCif", inputs), "annotatedCif", Rfd4InputError),
             min_length=input_value("minLength", inputs, 100), max_length=input_value("maxLength", inputs, 100),
         )
         run_dir = work / "run"

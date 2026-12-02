@@ -23,7 +23,7 @@ import tamarind as tm
 import rfd4_common as ckpt
 import rfd4_finetune as ft
 import tm_track
-from platform_io import input_value
+from platform_io import input_value, single_path
 
 ROOT = Path(__file__).resolve().parent
 # The hyperparameters as declared in config.json (finetune.hyperparameters); tests/test_config.py keeps them equal.
@@ -53,7 +53,7 @@ def main() -> None:
     if problem:
         raise ckpt.Rfd4ToolFailure(problem)
 
-    zip_path = input_value("trainingDataFile")
+    zip_path = single_path(input_value("trainingDataFile"), "trainingDataFile", ft.FinetuneInputError)
     if not zip_path or not os.path.isfile(str(zip_path)):
         raise ft.FinetuneInputError("No training data uploaded. Upload a zip of PDB or CIF structures.")
     work = Path(os.environ.get("RFD4_WORK_DIR") or tempfile.mkdtemp(prefix="rfd4-work-"))
