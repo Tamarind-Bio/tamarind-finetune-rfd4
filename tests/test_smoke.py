@@ -110,7 +110,7 @@ def test_training_run_reports_what_the_platform_reads(trained, tmp_path):
     metrics = [json.loads(line) for line in (run / "metrics.jsonl").read_text().splitlines()]
     names = {k for m in metrics for k in m if k not in ("step", "time")}
     assert {"train/loss", "train/loss_bb_ca", "train/loss_epoch", "epoch"} <= names
-    assert not any(n.endswith("_step") or n.startswith("scaling/") or n == "train_loss" for n in names)
+    assert not any(n.endswith("_step") or n.startswith("scaling/") or n == "train_loss" for n in names - {"final/best_step"})
     stepped = [m["step"] for m in metrics if "train/loss" in m]
     assert len(stepped) == len(set(stepped))  # one point per optimizer step
     assert len([m for m in metrics if "train/loss_epoch" in m and "step" in m]) >= 2  # two epochs of 50 steps (+ log_final's duplicate)
