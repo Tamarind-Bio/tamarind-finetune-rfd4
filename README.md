@@ -9,7 +9,7 @@ a **partial** predictor (two of the built-in tool's 13 tasks, below).
 
 A PEFT LoRA adapter on the denoiser of RFD4-Proteina's released model (the release with its LoRA merged, the autoencoder it was
 trained against alongside), with upstream's `rfd4-train` and its `tutorial/finetune_test_dataset` experiment: one structure per
-step, 50-step epochs, every structure cropped to 256 tokens, batch size 1, attention backend `torch` (the fused kernel refuses an
+step, epochs of at most 50 steps, every structure cropped to 256 tokens, batch size 1, attention backend `torch` (the fused kernel refuses an
 adapter). The adapter is trained on exactly the structures you upload.
 
 Input: **Training Structures** (`trainingDataFile`, a `.zip`, required): `.pdb`, `.cif` or `.mmcif` files in any folders, one
@@ -23,7 +23,7 @@ skipped and listed in the job log.
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `numSteps` | int, 10 to 2000 | 500 | Optimizer steps, rounded up to a whole number of 50-step epochs (75 runs 100) |
+| `numSteps` | int, 10 to 2000 | 500 | Optimizer steps, rounded up to a whole number of epochs of at most 50 steps (75 runs 76: two epochs of 38) |
 | `learningRate` | float, 1e-6 to 1e-3 | 5e-5 | Learning rate of the adapter (the released recipe uses 5e-5) |
 | `loraRank` | choice 4, 8, 16, 32 | 8 | Adapter rank; `lora_alpha` is twice the rank |
 | `designTaskPreset` | choice `ligand-pocket`, `protein-binder` | `ligand-pocket` | The training task mix: `plinder_tasks` or `ppi_motif_scaffold_with_tip_atom` |

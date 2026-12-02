@@ -8,7 +8,7 @@ Proteina module logs is reported as `train/<name>` (`train/loss`, `train/loss_<c
 on_step AND on_epoch, which adds the `_step` / `_epoch` suffixes that tm_track.lightning_callback's prefix rules cannot undo (it
 would report the stale previous-epoch aggregate under every step), hence this callback.
 
-At the end of every epoch (the built-in tool's epoch is 50 optimizer steps): `train/loss_epoch`, the mean of that epoch's
+At the end of every epoch (the built-in tool's epoch is at most 50 optimizer steps: numSteps is split into whole epochs): `train/loss_epoch`, the mean of that epoch's
 `train/loss`, and, when it beats the best so far, a checkpoint directory holding the COMPLETE artifact: the PEFT adapter of the
 RAW weights (adapter_model.safetensors + adapter_config.json, as `save_lora_adapter` writes them) and finetune_meta.json (the base
 bundle revision the predictor refuses to run without). The built-in tool shipped the LAST epoch's adapter; this one ships the epoch
