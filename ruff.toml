@@ -1,0 +1,8 @@
+line-length = 120
+
+[lint.per-file-ignores]
+# Ported from tamarind-utils as written (percent-format messages, a broad except around a malformed upload): not restyled.
+"rfd4_finetune.py" = ["UP031", "PIE810", "BLE001"]
+"rfd4_predict.py" = ["UP031"]
+"predictor.py" = ["UP031"]
+"train.py" = ["UP031"]
