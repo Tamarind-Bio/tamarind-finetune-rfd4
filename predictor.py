@@ -17,7 +17,7 @@ from pathlib import Path
 import tamarind as tm
 
 import rfd4_predict as rp
-from platform_io import input_value, inputs_json, single_path
+from platform_io import input_value, inputs_json, single_path, whole_number
 from rfd4_common import RFD4_ROOT, Rfd4InputError
 
 
@@ -30,7 +30,7 @@ class Rfd4AdapterPredictor:
     def predict(self, inputs):
         inputs = {**inputs_json(), **(inputs or {})}
         task = str(input_value("designTask", inputs, "unconditional")).strip()
-        num_designs = int(float(input_value("numDesigns", inputs, 8)))
+        num_designs = whole_number(input_value("numDesigns", inputs, 8), "Number of designs", Rfd4InputError)
         if not 1 <= num_designs <= rp.MAX_DESIGNS:
             raise Rfd4InputError("Number of designs must be between 1 and %d (got %d)." % (rp.MAX_DESIGNS, num_designs))
         work = Path(os.environ.get("RFD4_WORK_DIR") or tempfile.mkdtemp(prefix="rfd4-predict-"))

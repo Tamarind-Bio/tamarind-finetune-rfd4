@@ -116,3 +116,24 @@ def test_generate_overrides():
     assert rp.build_overrides("/i.cif", "/o", 8, 1, ["design"]) == [
         "inputs=/i.cif", "out_dir=/o", "num_replicates=8", "batch_size=1", "metrics_tags=[design]", "prevalidate_inputs=true"]
     assert rp.choose_batch_size(8) == 1
+
+
+@pytest.mark.parametrize(
+    ("lo", "hi"),
+    [(100.9, 120), (100, 120.5), (100, 1024.9), ("100.5", "120"), (19.9, 30), (100, "nan")],
+)
+def test_fractional_lengths_are_refused_not_truncated(tmp_path, lo, hi):
+    with pytest.raises(rp.Rfd4InputError, match="must be a whole number"):
+        rp.prepare_input("unconditional", str(tmp_path), min_length=lo, max_length=hi)
+
+
+@pytest.mark.parametrize(("lo", "hi"), [(100.9, 120), (100, 120.5), ("100.5", 120)])
+def test_the_cif_builder_refuses_fractional_lengths_too(lo, hi):
+    with pytest.raises(rp.Rfd4InputError, match="must be a whole number"):
+        rp.build_unconditional_cif(lo, hi)
+
+
+@pytest.mark.parametrize(("lo", "hi"), [(100.0, "120"), ("100", 120.0), (20, 1024)])
+def test_whole_valued_lengths_in_any_spelling_still_run(tmp_path, lo, hi):
+    path, _ = rp.prepare_input("unconditional", str(tmp_path), min_length=lo, max_length=hi)
+    assert f"{int(float(lo))}-{int(float(hi))}" in Path(path).read_text()

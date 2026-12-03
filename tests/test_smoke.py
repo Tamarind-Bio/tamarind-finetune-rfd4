@@ -201,6 +201,9 @@ def test_predictor_refuses_an_adapter_from_another_base_and_unported_tasks(train
         model.predict({"designTask": "binder-design", "numDesigns": 1})
     with pytest.raises(ckpt.Rfd4InputError, match="between 1 and 100"):
         model.predict({"designTask": "unconditional", "numDesigns": 500})
+    for fractional in (2.9, "2.9", 100.5):
+        with pytest.raises(ckpt.Rfd4InputError, match="Number of designs must be a whole number"):
+            model.predict({"designTask": "unconditional", "numDesigns": fractional})
 
 
 def test_pdb_fixture_is_a_readable_structure():

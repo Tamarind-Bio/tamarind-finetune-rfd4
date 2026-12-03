@@ -23,6 +23,7 @@ import subprocess
 import sys
 
 import rfd4_common as ckpt
+from platform_io import whole_number
 from rfd4_common import Rfd4InputError, Rfd4ToolFailure
 
 GENERATE_BIN = "rfd4-generate"
@@ -127,7 +128,8 @@ def build_unconditional_cif(lo, hi, name="design", date="2026-01-01"):
 
     A range is resampled per design; lo == hi pins one length.
     """
-    lo, hi = int(lo), int(hi)
+    lo = whole_number(lo, "Minimum length", Rfd4InputError)
+    hi = whole_number(hi, "Maximum length", Rfd4InputError)
     if lo < 1:
         raise Rfd4InputError("Minimum length must be at least 1 residue.")
     if hi < lo:
@@ -202,7 +204,8 @@ def choose_batch_size(num_designs, cap=1):
 def prepare_input(task, workdir, annotated_cif=None, min_length=100, max_length=100):
     """The model input for the task and its metrics tags (run_rfd4_proteina.prepare, :423-455)."""
     if task == "unconditional":
-        lo, hi = int(min_length), int(max_length)
+        lo = whole_number(min_length, "Minimum length", Rfd4InputError)
+        hi = whole_number(max_length, "Maximum length", Rfd4InputError)
         if not (LENGTH_RANGE[0] <= lo <= LENGTH_RANGE[1] and LENGTH_RANGE[0] <= hi <= LENGTH_RANGE[1]):
             raise Rfd4InputError("Minimum and maximum length must be between %d and %d residues." % LENGTH_RANGE)
         path = os.path.join(workdir, "input.cif")

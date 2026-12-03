@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import os
 from pathlib import Path
 
@@ -77,3 +78,20 @@ def single_path(value, what: str = "input file", error: type[Exception] = ValueE
     if len(items) > 1:
         raise error(f"{what}: expected one file, got {len(items)}.")
     return items[0] if items else None
+
+
+def whole_number(value, name: str, error: type[Exception] = ValueError) -> int:
+    """`value` as an int, refusing anything that is not a finite whole number instead of truncating it.
+
+    A `number` input arrives as an int, a float or a numeric string. `int(float("2.9"))` would silently run 2, and `int(1024.9)`
+    would turn an out-of-range 1024.9 into the accepted 1024; 2.0 and "2" are whole numbers and pass. Booleans, NaN, infinities and
+    text are refused with `error`."""
+    if isinstance(value, bool):
+        raise error(f"{name} must be a whole number (got {value!r}).")
+    try:
+        number = float(str(value).strip()) if isinstance(value, str) else float(value)
+    except (TypeError, ValueError):
+        raise error(f"{name} must be a whole number (got {value!r}).") from None
+    if not math.isfinite(number) or number != int(number):
+        raise error(f"{name} must be a whole number (got {value!r}).")
+    return int(number)
