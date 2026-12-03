@@ -15,9 +15,18 @@ jobs:
       - name: validate the custom-tool folder (local, no auth)
         run: uvx --from tamarind-cli==0.7.1 tamarind --json custom-tools validate .
       - name: unit and smoke tests (CPU, no Docker, no GPU)
+        shell: bash
         run: |
+          # torch, lightning and biotite are what tests/test_smoke.py imports; without them pytest.importorskip skips the whole
+          # module and the end-to-end path goes untested while the step stays green, so a skipped test fails this step.
           if [ -d tests ]; then
-            uv run --python 3.12 --with pytest --with pandas --with "pyarrow==18.1.0" --with "numpy<2" \
-              --with https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz \
-              pytest tests -q
+            uv venv --python 3.12 "$RUNNER_TEMP/ci-venv"
+            uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --torch-backend cpu \
+              pytest pandas "pyarrow==18.1.0" "numpy<2" torch lightning biotite \
+              https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz
+            "$RUNNER_TEMP/ci-venv/bin/python" -m pytest tests -q -rs 2>&1 | tee "$RUNNER_TEMP/pytest.log"
+            if grep -qE "[0-9]+ skipped" "$RUNNER_TEMP/pytest.log"; then
+              echo "::error::a test was skipped (a dependency is missing from the install step above)"
+              exit 1
+            fi
           fi
