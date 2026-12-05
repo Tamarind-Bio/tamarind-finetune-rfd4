@@ -52,6 +52,7 @@ def main() -> None:
     problem = ckpt.bundle_problem()
     if problem:
         raise ckpt.Rfd4ToolFailure(problem)
+    tm.base_model(ckpt.BUNDLE_REPO)  # the baked bundle the adapter is trained on
 
     zip_path = single_path(input_value("trainingDataFile"), "trainingDataFile", ft.FinetuneInputError)
     if not zip_path or not os.path.isfile(str(zip_path)):
