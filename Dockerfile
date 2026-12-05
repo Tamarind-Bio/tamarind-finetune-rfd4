@@ -51,7 +51,7 @@ RUN uv pip install --system --no-cache --no-sources --no-deps . && \
 # The Tamarind SDK from the pinned commit of the public repo (PyPI 0.7.1 lacks tm.log_dataset). Installed after the upstream stack
 # so that `pip check` says whether anything it pulls in conflicts with it.
 RUN uv pip install --system --no-cache \
-        https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz && \
+        https://github.com/Tamarind-Bio/tamarind-cli/archive/c8aca7ebf7a488032334caa7f3eb719caeb75183.tar.gz && \
     python -m pip check
 
 # The base model for adapters: the released denoiser with its LoRA merged, and the autoencoder it was trained against (one bundle:
