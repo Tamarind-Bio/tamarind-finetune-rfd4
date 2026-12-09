@@ -21,7 +21,8 @@
       ],
       "required": true,
       "displayName": "Training Structures (zip of PDB or CIF files)",
-      "descr": "One zip of the structures to train on: .pdb, .cif or .mmcif files, one structure per file, in any folders. Use protein-ligand complexes for Ligand pockets, or protein-protein complexes (a binder and its target as separate chains) for Protein binders, and pick the matching Design Tasks option. Choose 10 to a few hundred structures that share the kind of interface you want designs to follow; the adapter is trained on exactly this set, up to 5,000 files. Protein, DNA, RNA and ligand chains are used, each structure is cropped to 256 tokens, and a file that cannot be read is skipped and listed in the job log."
+      "descr": "One zip of the structures to train on: .pdb, .cif or .mmcif files, one structure per file, in any folders. Use protein-ligand complexes for Ligand pockets, or protein-protein complexes (a binder and its target as separate chains) for Protein binders, and pick the matching Design Tasks option. Choose 10 to a few hundred structures that share the kind of interface you want designs to follow; the adapter is trained on exactly this set, up to 5,000 files. Protein, DNA, RNA and ligand chains are used, each structure is cropped to 256 tokens, and a file that cannot be read is skipped and listed in the job log.",
+      "example": "rfd4-finetune-example.zip"
     }
   ],
   "finetune": {
